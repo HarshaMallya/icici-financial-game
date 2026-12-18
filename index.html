@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ICICI Financial Rush 360°</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#171b30;color:white;font-family:Arial,sans-serif;text-align:center;overflow-x:hidden}
+header{padding:13px;background:#a71930}
+header h1{font-size:21px;margin:0}
+header p{font-size:12px;margin:5px 0 0}
+main{max-width:950px;margin:auto;padding:12px}
+#hud{display:flex;justify-content:space-around;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.stat{background:#292f49;border-radius:10px;padding:9px 13px;font-size:12px;flex:1;min-width:85px}
+.stat b{display:block;color:#ffd166;font-size:18px;margin-top:4px}
+#gamebox{position:relative;width:100%;border:3px solid #555d7c;border-radius:14px;overflow:hidden;background:#87c9e8}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+#overlay{position:absolute;inset:0;background:#101528ed;display:flex;align-items:center;justify-content:center;padding:18px}
+.dialog{max-width:470px;background:#fff;color:#202338;border-radius:17px;padding:22px;width:100%}
+.dialog h2{color:#a71930;margin-top:0}
+.dialog p{font-size:14px;line-height:1.55}
+button{border:0;border-radius:10px;background:#a71930;color:white;padding:13px 20px;font-weight:bold;font-size:15px;cursor:pointer}
+button:active{transform:scale(.97)}
+#controls{display:flex;justify-content:center;gap:12px;margin:12px 0}
+.control{width:76px;height:57px;font-size:24px;background:#333b5b;touch-action:none;user-select:none}
+#jump{background:#a71930;width:110px}
+#tip{background:#292f49;border-radius:10px;padding:12px;font-size:13px;line-height:1.5;min-height:45px}
+#progress{height:8px;background:#343b59;border-radius:10px;margin:9px 0 12px;overflow:hidden}
+#bar{height:100%;background:#ffd166;width:0%}
+small{color:#bbc4db}
+@media(min-width:700px){#controls{display:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>🏙️ ICICI FINANCIAL RUSH 360°</h1>
+<p>PLAN • PROTECT • PROSPER</p>
+</header>
+<main>
+<div id="hud">
+<div class="stat">💰 MONEY<b id="money">₹50L</b></div>
+<div class="stat">⭐ SCORE<b id="score">0</b></div>
+<div class="stat">🛡️ SHIELDS<b id="shields">0</b></div>
+<div class="stat">🏁 LEVEL<b id="level">1 / 3</b></div>
+</div>
+<div id="progress"><div id="bar"></div></div>
+<div id="gamebox">
+<canvas id="game" width="900" height="490"></canvas>
+<div id="overlay">
+<div class="dialog">
+<h2>⚡ FINANCIAL RUSH!</h2>
+<p>You are responsible for a family aged 35–47. Collect salary coins, avoid financial shocks and collect ICICI financial power-ups.</p>
+<p><b>🎮 How to play</b><br>
+⬅️ ➡️ Move your character<br>
+⬆️ or SPACE to jump<br>
+Collect coins and power-ups. Avoid expense obstacles!</p>
+<p><b>Mobile:</b> Use the buttons below the game.</p>
+<button onclick="start()">START THE CHALLENGE 🚀</button>
+</div>
+</div>
+</div>
+<div id="controls">
+<button class="control" id="left">⬅️</button>
+<button class="control" id="jump">⬆️ JUMP</button>
+<button class="control" id="right">➡️</button>
+</div>
+<div id="tip">💡 Your mission: build a financially secure future through action!</div>
+<p><small>Educational simulation. All game amounts and effects are fictional, not actual product quotations or guaranteed outcomes.</small></p>
+</main>
+<script>
+const c=document.getElementById("game"),ctx=c.getContext("2d");
+const W=900,H=490,ground=405;
+let running=false,raf=0,last=0,player,objects=[],money=50,score=0,shields=0,distance=0,level=0,speed=5,spawn=0,coins=0,boss=false,bossHealth=5,keys={},touch={},toast="",toastTime=0;
+const stages=[
+{age:"AGE 35–39 | ASSET & FAMILY BUILDERS",goal:700,desc:"Build your home, manage EMIs and start saving for your children's education."},
+{age:"AGE 40–43 | PEAK RESPONSIBILITY SHIELD",goal:1400,desc:"Protect the family against health emergencies, job changes and parents' healthcare needs."},
+{age:"AGE 44–47 | RETIREMENT & LEGACY",goal:2100,desc:"Prepare for retirement, higher education and your family's long-term future."}
+];
+const powers=[
+{name:"AUTO-SWEEP FD",emoji:"💧",desc:"Auto-Sweep FD can help keep surplus money earning interest while maintaining access to funds.",type:"liquid"},
+{name:"HEALTH COVER",emoji:"🏥",desc:"Suitable health insurance can reduce the financial impact of eligible medical expenses, subject to policy terms.",type:"health"},
+{name:"TERM INSURANCE",emoji:"🛡️",desc:"Term insurance can provide financial protection for dependants if the insured person dies during the policy term.",type:"term"},
+{name:"EDUCATION SIP",emoji:"🎓",desc:"Regular mutual fund SIP investments can help build an education corpus. Returns are market-linked and not guaranteed.",type:"sip"},
+{name:"NPS RETIREMENT",emoji:"🌳",desc:"NPS is a retirement-focused investment option. Tax treatment depends on current rules and eligibility.",type:"nps"},
+{name:"PARENTS' HEALTH",emoji:"👵",desc:"Separate senior citizen health planning can address the different healthcare needs of ageing parents.",type:"parents"},
+{name:"FAMILY BANKING",emoji:"👨‍👩‍👧",desc:"Family Banking can help coordinate the banking needs of different family members.",type:"family"}
+];
+const obstacles=[
+{name:"EMI PRESSURE",emoji:"🏦",loss:7,desc:"Loan repayments put pressure on cash flow. Review affordability and keep liquidity."},
+{name:"MEDICAL BILL",emoji:"💊",loss:12,desc:"A medical emergency can drain savings. Suitable health cover may reduce eligible expenses."},
+{name:"JOB CHANGE",emoji:"📉",loss:10,desc:"Employer benefits may change when you switch jobs. Consider protection beyond workplace cover."},
+{name:"SCHOOL FEES",emoji:"📚",loss:8,desc:"Education expenses arrive on schedule. Plan early for important family goals."},
+{name:"PARENTS' CARE",emoji:"👴",loss:10,desc:"Ageing parents may need healthcare support. Plan for their needs separately."}
+];
+function text(t,x,y,size=20,color="#fff",align="left"){
+ctx.fillStyle=color;ctx.font="bold "+size+"px Arial";ctx.textAlign=align;ctx.fillText(t,x,y);
+}
+function roundRect(x,y,w,h,r,color){
+ctx.fillStyle=color;ctx.beginPath();if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);}else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);}ctx.fill();
+}
+function draw(){
+ctx.clearRect(0,0,W,H);
+// sky and city
+let sky=ctx.createLinearGradient(0,0,0,H);
+sky.addColorStop(0,"#7cc9e8");sky.addColorStop(1,"#e0f4ff");
+ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ctx.fillStyle="#fff";ctx.globalAlpha=.8;
+for(let i=0;i<5;i++){let x=(i*230-distance*.18%1100+1100)%1100;ctx.beginPath();ctx.arc(x,65,22,0,Math.PI*2);ctx.arc(x+23,70,17,0,Math.PI*2);ctx.arc(x-20,72,15,0,Math.PI*2);ctx.fill();}
+ctx.globalAlpha=1;
+for(let i=0;i<8;i++){
+let x=(i*145-distance*.35%1160+1160)%1160-100;
+let h=80+(i*37)%90;
+ctx.fillStyle=["#f3b6a8","#a9b9d9","#f2d28d","#a3c7b4"][i%4];
+ctx.fillRect(x,ground-h,85,h);
+for(let wy=ground-h+14;wy<ground-15;wy+=22)
+for(let wx=x+12;wx<x+72;wx+=25){ctx.fillStyle="#fff5c7";ctx.fillRect(wx,wy,11,12);}
+}
+ctx.fillStyle="#68a95f";ctx.fillRect(0,ground,W,H-ground);
+ctx.fillStyle="#424c58";ctx.fillRect(0,ground+35,W,50);
+ctx.fillStyle="#f7d66a";for(let x=0;x<W;x+=90)ctx.fillRect(x,ground+58,48,5);
+text(stages[level].age,20,29,18,"#24304d");
+text("BANK  🏦",W-25,29,16,"#24304d","right");
+// player
+ctx.save();ctx.translate(player.x,player.y);
+ctx.fillStyle="#222";ctx.beginPath();ctx.arc(0,-27,17,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#a71930";ctx.fillRect(-15,-12,30,35);
+ctx.fillStyle="#f2c49b";ctx.fillRect(-12,17,9,18);ctx.fillRect(4,17,9,18);
+ctx.fillStyle="#fff";ctx.fillRect(-19,-7,7,20);ctx.fillRect(12,-7,7,20);
+ctx.fillStyle="#fff";ctx.fillRect(-8,-32,5,5);ctx.fillRect(5,-32,5,5);
+ctx.restore();
+// objects
+for(let o of objects){
+if(o.kind==="coin"){
+ctx.fillStyle="#ffd447";ctx.beginPath();ctx.arc(o.x,o.y,15,0,Math.PI*2);ctx.fill();
+text("₹",o.x,o.y+6,17,"#865400","center");
+}else if(o.kind==="power"){
+roundRect(o.x-23,o.y-23,46,46,12,"#fff");
+text(o.data.emoji,o.x,o.y+9,27,"#222","center");
+}else{
+roundRect(o.x-35,o.y-25,70,50,9,"#a71930");
+text(o.data.emoji,o.x,o.y+9,27,"#fff","center");
+text(o.data.name,o.x,o.y-34,10,"#fff","center");
+}
+}
+if(boss){
+roundRect(600,55,250,55,12,"#7c1531");
+text("⚡ RESPONSIBILITY BOSS",725,78,15,"#fff","center");
+text("SHIELD: "+bossHealth,725,98,13,"#ffd166","center");
+}
+if(toastTime>0){
+roundRect(180,95,540,75,14,"#18213beF");
+text(toast,450,139,18,"#fff","center");
+}
+}
+function update(dt){
+let f=Math.min(dt/16.67,2.2);
+distance+=speed*f;
+let move=(keys.ArrowLeft||touch.left?-1:0)+(keys.ArrowRight||touch.right?1:0);
+player.x=Math.max(35,Math.min(W-35,player.x+move*7*f));
+if((keys.ArrowUp||keys[" "]||touch.jump)&&player.y>=ground-45)player.vy=-15;
+player.vy+=.72*f;player.y+=player.vy*f;
+if(player.y>ground-45){player.y=ground-45;player.vy=0;}
+spawn-=f;
+if(spawn<=0){
+spawn=30+Math.random()*22;
+let r=Math.random();
+if(r<.46)objects.push({kind:"coin",x:W+20,y:ground-40-Math.random()*160});
+else if(r<.69)objects.push({kind:"power",x:W+20,y:ground-55-Math.random()*125,data:powers[Math.floor(Math.random()*powers.length)]});
+else objects.push({kind:"obstacle",x:W+20,y:ground-24,data:obstacles[Math.floor(Math.random()*obstacles.length)]});
+}
+for(let o of objects)o.x-=speed*f;
+objects=objects.filter(o=>{
+if(o.x<-60)return false;
+if(Math.abs(o.x-player.x)<38&&Math.abs(o.y-(player.y+10))<39){
+if(o.kind==="coin"){
+money+=1;score+=10;coins++;sayToast("+₹1L SALARY COIN!");
+}else if(o.kind==="power"){
+shields++;score+=30;money+=2;sayToast(o.data.emoji+" "+o.data.name+" COLLECTED!");
+powerSeen[o.data.type]=true;showTip(o.data.desc);
+}else{
+let protectedType=o.data.name==="MEDICAL BILL"?["health"].some(x=>powerSeen[x]):
+o.data.name==="JOB CHANGE"?powerSeen.term:
+o.data.name==="PARENTS' CARE"?powerSeen.parents:
+o.data.name==="SCHOOL FEES"?powerSeen.sip:
+powerSeen.liquid;
+if(protectedType){money=Math.max(0,money-2);score+=15;sayToast("🛡️ PREPARED! Reduced impact.");}
+else{money=Math.max(0,money-o.data.loss);sayToast("⚠️ "+o.data.name+" - ₹"+o.data.loss+"L impact!");}
+powerSeen[o.data.type]=true;showTip(o.data.desc);
+}
+return false;
+}
+return true;
+});
+if(distance>=stages[level].goal){
+if(level<2){level++;distance=stages[level-1].goal;speed+=.8;sayToast("🎉 NEW LIFE STAGE UNLOCKED!");showTip(stages[level].desc);}
+else if(!boss){boss=true;bossHealth=5;sayToast("FINAL BOSS: SANDWICH GENERATION!");}
+}
+if(boss&&Math.floor(distance/100)%2===0&&bossHealth>0&&coins>0){
+if(coins>=5){bossHealth=0;boss=false;finish(true);}
+}
+if(money<=0)finish(false);
+if(toastTime>0)toastTime-=f;
+}
+let powerSeen={};
+function showTip(t){document.getElementById("tip").textContent="💡 "+t;}
+function sayToast(t){toast=t;toastTime=100;}
+function hud(){
+document.getElementById("money").textContent="₹"+money+"L";
+document.getElementById("score").textContent=score;
+document.getElementById("shields").textContent=shields;
+document.getElementById("level").textContent=(level+1)+" / 3";
+document.getElementById("bar").style.width=Math.min(100,distance/2100*100)+"%";
+}
+let seenPower=[];
+function start(){
+document.getElementById("overlay").style.display="none";
+player={x:145,y:ground-45,vy:0};
+objects=[];money=50;score=0;shields=0;distance=0;level=0;speed=5;spawn=10;coins=0;boss=false;bossHealth=5;finished=false;powerSeen={};running=true;last=performance.now();loop(last);
+}
+let finished=false;
+function loop(now){
+if(!running)return;
+let dt=now-last;last=now;
+update(dt);draw();hud();
+if(running)raf=requestAnimationFrame(loop);
+}
+function finish(won){
+if(!running)return;
+running=false;cancelAnimationFrame(raf);
+let title=won?"🏆 CITY SAVED!":"💥 FINANCIAL CRISIS!";
+let body=won?
+"Fantastic! You collected enough resources and completed the financial survival challenge. Your score: "+score+". You experienced how liquidity, protection and long-term planning work together.":
+"Your financial resources ran out. Your score: "+score+". The challenge shows why a family needs to prepare before unexpected events arrive.";
+document.getElementById("overlay").innerHTML=`<div class="dialog"><h2>${title}</h2><p>${body}</p><p><b>Money remaining:</b> ₹${money}L<br><b>Financial power-ups collected:</b> ${shields}</p><p>Remember: Core banking, smart credit, protection and wealth creation all work together in Customer 360°.</p><button onclick="start()">PLAY AGAIN 🔄</button></div>`;
+document.getElementById("overlay").style.display="flex";
+}
+window.addEventListener("keydown",e=>{
+if(["ArrowLeft","ArrowRight","ArrowUp"," "].includes(e.key))e.preventDefault();
+keys[e.key]=true;
+});
+window.addEventListener("keyup",e=>keys[e.key]=false);
+function bind(id,key){
+let el=document.getElementById(id);
+el.addEventListener("pointerdown",e=>{e.preventDefault();touch[key]=true;});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,e=>{touch[key]=false;}));
+}
+bind("left","left");bind("right","right");bind("jump","jump");
+draw();
+</script>
+</body>
+</html>
