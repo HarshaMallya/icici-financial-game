@@ -1,253 +1,432 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#a71930">
 <title>ICICI Financial Rush 360°</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#171b30;color:white;font-family:Arial,sans-serif;text-align:center;overflow-x:hidden}
-header{padding:13px;background:#a71930}
-header h1{font-size:21px;margin:0}
-header p{font-size:12px;margin:5px 0 0}
-main{max-width:950px;margin:auto;padding:12px}
-#hud{display:flex;justify-content:space-around;gap:6px;flex-wrap:wrap;margin-bottom:9px}
-.stat{background:#292f49;border-radius:10px;padding:9px 13px;font-size:12px;flex:1;min-width:85px}
-.stat b{display:block;color:#ffd166;font-size:18px;margin-top:4px}
-#gamebox{position:relative;width:100%;border:3px solid #555d7c;border-radius:14px;overflow:hidden;background:#87c9e8}
-canvas{display:block;width:100%;height:auto;touch-action:none}
-#overlay{position:absolute;inset:0;background:#101528ed;display:flex;align-items:center;justify-content:center;padding:18px}
-.dialog{max-width:470px;background:#fff;color:#202338;border-radius:17px;padding:22px;width:100%}
-.dialog h2{color:#a71930;margin-top:0}
-.dialog p{font-size:14px;line-height:1.55}
-button{border:0;border-radius:10px;background:#a71930;color:white;padding:13px 20px;font-weight:bold;font-size:15px;cursor:pointer}
-button:active{transform:scale(.97)}
-#controls{display:flex;justify-content:center;gap:12px;margin:12px 0}
-.control{width:76px;height:57px;font-size:24px;background:#333b5b;touch-action:none;user-select:none}
-#jump{background:#a71930;width:110px}
-#tip{background:#292f49;border-radius:10px;padding:12px;font-size:13px;line-height:1.5;min-height:45px}
-#progress{height:8px;background:#343b59;border-radius:10px;margin:9px 0 12px;overflow:hidden}
-#bar{height:100%;background:#ffd166;width:0%}
-small{color:#bbc4db}
-@media(min-width:700px){#controls{display:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#171b30;color:#fff;font-family:Arial,Helvetica,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);height:100vh;height:100dvh}
+#top{background:#a71930;padding:6px 10px;text-align:center;flex:none}
+#top h1{margin:0;font-size:clamp(14px,3.6vw,21px)}
+#top p{margin:2px 0 0;font-size:11px}
+#hud{display:flex;gap:6px;padding:6px 8px 0;flex:none}
+.stat{flex:1;min-width:0;background:#292f49;border-radius:10px;padding:5px 4px;font-size:clamp(10px,2.6vw,12px);text-align:center}
+.stat b{display:block;color:#ffd166;font-size:clamp(14px,4vw,18px);margin-top:2px}
+#pause{flex:none;width:44px;padding:0;font-size:18px;background:#333b5b}
+#progress{height:8px;background:#343b59;border-radius:8px;margin:6px 8px;overflow:hidden;flex:none}
+#bar{height:100%;width:0;background:#ffd166}
+#stage{position:relative;flex:1 1 auto;min-height:0;margin:0 8px;display:flex;align-items:center;justify-content:center;background:#0d1122;border:2px solid #555d7c;border-radius:12px;overflow:hidden}
+canvas{display:block;touch-action:none}
+#overlay{position:absolute;inset:0;background:rgba(16,21,40,.93);display:flex;padding:10px;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:5}
+#overlay.hidden{display:none}
+.dialog{margin:auto;max-width:470px;width:100%;background:#fff;color:#202338;border-radius:16px;padding:clamp(12px,3vw,22px);text-align:center}
+.dialog h2{color:#a71930;margin:0 0 6px;font-size:clamp(17px,4.5vw,22px)}
+.dialog p{font-size:clamp(12px,3.3vw,14px);line-height:1.45;margin:7px 0}
+button{border:0;border-radius:10px;background:#a71930;color:#fff;padding:12px 18px;font-weight:bold;font-size:15px;cursor:pointer;touch-action:manipulation;font-family:inherit}
+button:active,button.on{transform:scale(.96);filter:brightness(1.2)}
+.dialog button{width:100%;margin-top:6px}
+.dialog button.alt{background:#333b5b}
+#controls{display:none;justify-content:center;gap:12px;padding:8px;flex:none}
+.ctl{width:82px;height:60px;font-size:22px;padding:0;white-space:nowrap;background:#333b5b;touch-action:none}
+#jump{width:140px;background:#a71930;font-size:17px}
+#tip{margin:0 8px 8px;background:#292f49;border-radius:10px;padding:8px 10px;font-size:clamp(11px,3vw,13px);line-height:1.4;text-align:center;flex:none;min-height:38px}
+@media (hover:none),(pointer:coarse),(max-width:700px){#controls{display:flex}}
+@media (max-height:480px){#top p,#tip{display:none}#top{padding:3px}.ctl{height:50px}}
 </style>
 </head>
 <body>
-<header>
-<h1>🏙️ ICICI FINANCIAL RUSH 360°</h1>
-<p>PLAN • PROTECT • PROSPER</p>
-</header>
-<main>
-<div id="hud">
-<div class="stat">💰 MONEY<b id="money">₹50L</b></div>
-<div class="stat">⭐ SCORE<b id="score">0</b></div>
-<div class="stat">🛡️ SHIELDS<b id="shields">0</b></div>
-<div class="stat">🏁 LEVEL<b id="level">1 / 3</b></div>
+<div id="app">
+  <div id="top"><h1>🏙️ ICICI FINANCIAL RUSH 360°</h1><p>PLAN • PROTECT • PROSPER</p></div>
+  <div id="hud">
+    <div class="stat">💰 MONEY<b id="money">₹50L</b></div>
+    <div class="stat">⭐ SCORE<b id="score">0</b></div>
+    <div class="stat">🛡️ SHIELDS<b id="shields">0</b></div>
+    <div class="stat">🏁 LEVEL<b id="level">1 / 3</b></div>
+    <button id="pause" aria-label="Pause">⏸</button>
+  </div>
+  <div id="progress"><div id="bar"></div></div>
+  <div id="stage">
+    <canvas id="cv" aria-label="Game canvas"></canvas>
+    <div id="overlay"></div>
+  </div>
+  <div id="controls">
+    <button class="ctl" data-key="left" aria-label="Move left">◀</button>
+    <button class="ctl" id="jump" data-key="jump" aria-label="Jump">▲ JUMP</button>
+    <button class="ctl" data-key="right" aria-label="Move right">▶</button>
+  </div>
+  <div id="tip">💡 Your mission: build a financially secure future through action!</div>
 </div>
-<div id="progress"><div id="bar"></div></div>
-<div id="gamebox">
-<canvas id="game" width="900" height="490"></canvas>
-<div id="overlay">
-<div class="dialog">
-<h2>⚡ FINANCIAL RUSH!</h2>
-<p>You are responsible for a family aged 35–47. Collect salary coins, avoid financial shocks and collect ICICI financial power-ups.</p>
-<p><b>🎮 How to play</b><br>
-⬅️ ➡️ Move your character<br>
-⬆️ or SPACE to jump<br>
-Collect coins and power-ups. Avoid expense obstacles!</p>
-<p><b>Mobile:</b> Use the buttons below the game.</p>
-<button onclick="start()">START THE CHALLENGE 🚀</button>
-</div>
-</div>
-</div>
-<div id="controls">
-<button class="control" id="left">⬅️</button>
-<button class="control" id="jump">⬆️ JUMP</button>
-<button class="control" id="right">➡️</button>
-</div>
-<div id="tip">💡 Your mission: build a financially secure future through action!</div>
-<p><small>Educational simulation. All game amounts and effects are fictional, not actual product quotations or guaranteed outcomes.</small></p>
-</main>
 <script>
-const c=document.getElementById("game"),ctx=c.getContext("2d");
-const W=900,H=490,ground=405;
-let running=false,raf=0,last=0,player,objects=[],money=50,score=0,shields=0,distance=0,level=0,speed=5,spawn=0,coins=0,boss=false,bossHealth=5,keys={},touch={},toast="",toastTime=0;
-const stages=[
-{age:"AGE 35–39 | ASSET & FAMILY BUILDERS",goal:700,desc:"Build your home, manage EMIs and start saving for your children's education."},
-{age:"AGE 40–43 | PEAK RESPONSIBILITY SHIELD",goal:1400,desc:"Protect the family against health emergencies, job changes and parents' healthcare needs."},
-{age:"AGE 44–47 | RETIREMENT & LEGACY",goal:2100,desc:"Prepare for retirement, higher education and your family's long-term future."}
-];
-const powers=[
-{name:"AUTO-SWEEP FD",emoji:"💧",desc:"Auto-Sweep FD can help keep surplus money earning interest while maintaining access to funds.",type:"liquid"},
-{name:"HEALTH COVER",emoji:"🏥",desc:"Suitable health insurance can reduce the financial impact of eligible medical expenses, subject to policy terms.",type:"health"},
-{name:"TERM INSURANCE",emoji:"🛡️",desc:"Term insurance can provide financial protection for dependants if the insured person dies during the policy term.",type:"term"},
-{name:"EDUCATION SIP",emoji:"🎓",desc:"Regular mutual fund SIP investments can help build an education corpus. Returns are market-linked and not guaranteed.",type:"sip"},
-{name:"NPS RETIREMENT",emoji:"🌳",desc:"NPS is a retirement-focused investment option. Tax treatment depends on current rules and eligibility.",type:"nps"},
-{name:"PARENTS' HEALTH",emoji:"👵",desc:"Separate senior citizen health planning can address the different healthcare needs of ageing parents.",type:"parents"},
-{name:"FAMILY BANKING",emoji:"👨‍👩‍👧",desc:"Family Banking can help coordinate the banking needs of different family members.",type:"family"}
-];
-const obstacles=[
-{name:"EMI PRESSURE",emoji:"🏦",loss:7,desc:"Loan repayments put pressure on cash flow. Review affordability and keep liquidity."},
-{name:"MEDICAL BILL",emoji:"💊",loss:12,desc:"A medical emergency can drain savings. Suitable health cover may reduce eligible expenses."},
-{name:"JOB CHANGE",emoji:"📉",loss:10,desc:"Employer benefits may change when you switch jobs. Consider protection beyond workplace cover."},
-{name:"SCHOOL FEES",emoji:"📚",loss:8,desc:"Education expenses arrive on schedule. Plan early for important family goals."},
-{name:"PARENTS' CARE",emoji:"👴",loss:10,desc:"Ageing parents may need healthcare support. Plan for their needs separately."}
-];
-function text(t,x,y,size=20,color="#fff",align="left"){
-ctx.fillStyle=color;ctx.font="bold "+size+"px Arial";ctx.textAlign=align;ctx.fillText(t,x,y);
-}
-function roundRect(x,y,w,h,r,color){
-ctx.fillStyle=color;ctx.beginPath();if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);}else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);}ctx.fill();
-}
-function draw(){
-ctx.clearRect(0,0,W,H);
-// sky and city
-let sky=ctx.createLinearGradient(0,0,0,H);
-sky.addColorStop(0,"#7cc9e8");sky.addColorStop(1,"#e0f4ff");
-ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-ctx.fillStyle="#fff";ctx.globalAlpha=.8;
-for(let i=0;i<5;i++){let x=(i*230-distance*.18%1100+1100)%1100;ctx.beginPath();ctx.arc(x,65,22,0,Math.PI*2);ctx.arc(x+23,70,17,0,Math.PI*2);ctx.arc(x-20,72,15,0,Math.PI*2);ctx.fill();}
-ctx.globalAlpha=1;
-for(let i=0;i<8;i++){
-let x=(i*145-distance*.35%1160+1160)%1160-100;
-let h=80+(i*37)%90;
-ctx.fillStyle=["#f3b6a8","#a9b9d9","#f2d28d","#a3c7b4"][i%4];
-ctx.fillRect(x,ground-h,85,h);
-for(let wy=ground-h+14;wy<ground-15;wy+=22)
-for(let wx=x+12;wx<x+72;wx+=25){ctx.fillStyle="#fff5c7";ctx.fillRect(wx,wy,11,12);}
-}
-ctx.fillStyle="#68a95f";ctx.fillRect(0,ground,W,H-ground);
-ctx.fillStyle="#424c58";ctx.fillRect(0,ground+35,W,50);
-ctx.fillStyle="#f7d66a";for(let x=0;x<W;x+=90)ctx.fillRect(x,ground+58,48,5);
-text(stages[level].age,20,29,18,"#24304d");
-text("BANK  🏦",W-25,29,16,"#24304d","right");
-// player
-ctx.save();ctx.translate(player.x,player.y);
-ctx.fillStyle="#222";ctx.beginPath();ctx.arc(0,-27,17,0,Math.PI*2);ctx.fill();
-ctx.fillStyle="#a71930";ctx.fillRect(-15,-12,30,35);
-ctx.fillStyle="#f2c49b";ctx.fillRect(-12,17,9,18);ctx.fillRect(4,17,9,18);
-ctx.fillStyle="#fff";ctx.fillRect(-19,-7,7,20);ctx.fillRect(12,-7,7,20);
-ctx.fillStyle="#fff";ctx.fillRect(-8,-32,5,5);ctx.fillRect(5,-32,5,5);
-ctx.restore();
-// objects
-for(let o of objects){
-if(o.kind==="coin"){
-ctx.fillStyle="#ffd447";ctx.beginPath();ctx.arc(o.x,o.y,15,0,Math.PI*2);ctx.fill();
-text("₹",o.x,o.y+6,17,"#865400","center");
-}else if(o.kind==="power"){
-roundRect(o.x-23,o.y-23,46,46,12,"#fff");
-text(o.data.emoji,o.x,o.y+9,27,"#222","center");
-}else{
-roundRect(o.x-35,o.y-25,70,50,9,"#a71930");
-text(o.data.emoji,o.x,o.y+9,27,"#fff","center");
-text(o.data.name,o.x,o.y-34,10,"#fff","center");
-}
-}
-if(boss){
-roundRect(600,55,250,55,12,"#7c1531");
-text("⚡ RESPONSIBILITY BOSS",725,78,15,"#fff","center");
-text("SHIELD: "+bossHealth,725,98,13,"#ffd166","center");
-}
-if(toastTime>0){
-roundRect(180,95,540,75,14,"#18213beF");
-text(toast,450,139,18,"#fff","center");
-}
-}
-function update(dt){
-let f=Math.min(dt/16.67,2.2);
-distance+=speed*f;
-let move=(keys.ArrowLeft||touch.left?-1:0)+(keys.ArrowRight||touch.right?1:0);
-player.x=Math.max(35,Math.min(W-35,player.x+move*7*f));
-if((keys.ArrowUp||keys[" "]||touch.jump)&&player.y>=ground-45)player.vy=-15;
-player.vy+=.72*f;player.y+=player.vy*f;
-if(player.y>ground-45){player.y=ground-45;player.vy=0;}
-spawn-=f;
-if(spawn<=0){
-spawn=30+Math.random()*22;
-let r=Math.random();
-if(r<.46)objects.push({kind:"coin",x:W+20,y:ground-40-Math.random()*160});
-else if(r<.69)objects.push({kind:"power",x:W+20,y:ground-55-Math.random()*125,data:powers[Math.floor(Math.random()*powers.length)]});
-else objects.push({kind:"obstacle",x:W+20,y:ground-24,data:obstacles[Math.floor(Math.random()*obstacles.length)]});
-}
-for(let o of objects)o.x-=speed*f;
-objects=objects.filter(o=>{
-if(o.x<-60)return false;
-if(Math.abs(o.x-player.x)<38&&Math.abs(o.y-(player.y+10))<39){
-if(o.kind==="coin"){
-money+=1;score+=10;coins++;sayToast("+₹1L SALARY COIN!");
-}else if(o.kind==="power"){
-shields++;score+=30;money+=2;sayToast(o.data.emoji+" "+o.data.name+" COLLECTED!");
-powerSeen[o.data.type]=true;showTip(o.data.desc);
-}else{
-let protectedType=o.data.name==="MEDICAL BILL"?["health"].some(x=>powerSeen[x]):
-o.data.name==="JOB CHANGE"?powerSeen.term:
-o.data.name==="PARENTS' CARE"?powerSeen.parents:
-o.data.name==="SCHOOL FEES"?powerSeen.sip:
-powerSeen.liquid;
-if(protectedType){money=Math.max(0,money-2);score+=15;sayToast("🛡️ PREPARED! Reduced impact.");}
-else{money=Math.max(0,money-o.data.loss);sayToast("⚠️ "+o.data.name+" - ₹"+o.data.loss+"L impact!");}
-powerSeen[o.data.type]=true;showTip(o.data.desc);
-}
-return false;
-}
-return true;
-});
-if(distance>=stages[level].goal){
-if(level<2){level++;distance=stages[level-1].goal;speed+=.8;sayToast("🎉 NEW LIFE STAGE UNLOCKED!");showTip(stages[level].desc);}
-else if(!boss){boss=true;bossHealth=5;sayToast("FINAL BOSS: SANDWICH GENERATION!");}
-}
-if(boss&&Math.floor(distance/100)%2===0&&bossHealth>0&&coins>0){
-if(coins>=5){bossHealth=0;boss=false;finish(true);}
-}
-if(money<=0)finish(false);
-if(toastTime>0)toastTime-=f;
-}
-let powerSeen={};
-function showTip(t){document.getElementById("tip").textContent="💡 "+t;}
-function sayToast(t){toast=t;toastTime=100;}
-function hud(){
-document.getElementById("money").textContent="₹"+money+"L";
-document.getElementById("score").textContent=score;
-document.getElementById("shields").textContent=shields;
-document.getElementById("level").textContent=(level+1)+" / 3";
-document.getElementById("bar").style.width=Math.min(100,distance/2100*100)+"%";
-}
-let seenPower=[];
-function start(){
-document.getElementById("overlay").style.display="none";
-player={x:145,y:ground-45,vy:0};
-objects=[];money=50;score=0;shields=0;distance=0;level=0;speed=5;spawn=10;coins=0;boss=false;bossHealth=5;finished=false;powerSeen={};running=true;last=performance.now();loop(last);
-}
-let finished=false;
-function loop(now){
-if(!running)return;
-let dt=now-last;last=now;
-update(dt);draw();hud();
-if(running)raf=requestAnimationFrame(loop);
-}
-function finish(won){
-if(!running)return;
-running=false;cancelAnimationFrame(raf);
-let title=won?"🏆 CITY SAVED!":"💥 FINANCIAL CRISIS!";
-let body=won?
-"Fantastic! You collected enough resources and completed the financial survival challenge. Your score: "+score+". You experienced how liquidity, protection and long-term planning work together.":
-"Your financial resources ran out. Your score: "+score+". The challenge shows why a family needs to prepare before unexpected events arrive.";
-document.getElementById("overlay").innerHTML=`<div class="dialog"><h2>${title}</h2><p>${body}</p><p><b>Money remaining:</b> ₹${money}L<br><b>Financial power-ups collected:</b> ${shields}</p><p>Remember: Core banking, smart credit, protection and wealth creation all work together in Customer 360°.</p><button onclick="start()">PLAY AGAIN 🔄</button></div>`;
-document.getElementById("overlay").style.display="flex";
-}
-window.addEventListener("keydown",e=>{
-if(["ArrowLeft","ArrowRight","ArrowUp"," "].includes(e.key))e.preventDefault();
-keys[e.key]=true;
-});
-window.addEventListener("keyup",e=>keys[e.key]=false);
-function bind(id,key){
-let el=document.getElementById(id);
-el.addEventListener("pointerdown",e=>{e.preventDefault();touch[key]=true;});
-["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,e=>{touch[key]=false;}));
-}
-bind("left","left");bind("right","right");bind("jump","jump");
-draw();
+'use strict';
+(function () {
+  // ---------- Constants and content ----------
+  const WORLD_W = 900, WORLD_H = 490, GROUND = 405, PLAYER_REST_Y = GROUND - 45;
+  const GRAVITY = 0.72, JUMP_VELOCITY = -15, MOVE_SPEED = 7, START_MONEY = 50, BOSS_SHIELD = 5;
+  const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Arial,sans-serif';
+
+  // goal = distance at which the stage ends (distance grows by speed each 60fps frame)
+  const STAGES = [
+    { age: 'AGE 35–39 | ASSET & FAMILY BUILDERS', goal: 8000, desc: "Build your home, manage EMIs and start saving for your children's education." },
+    { age: 'AGE 40–43 | PEAK RESPONSIBILITY SHIELD', goal: 17000, desc: "Protect the family against health emergencies, job changes and parents' healthcare needs." },
+    { age: 'AGE 44–47 | RETIREMENT & LEGACY', goal: 27000, desc: "Prepare for retirement, higher education and your family's long-term future." }
+  ];
+  // type = protection it grants; 'bonus' gives money, 'wild' protects against any obstacle
+  const POWERUPS = [
+    { name: 'HEALTH INSURANCE', emoji: '🏥', type: 'health', desc: 'Suitable health insurance can reduce the financial impact of eligible medical expenses, subject to policy terms.' },
+    { name: 'TERM INSURANCE', emoji: '🛡️', type: 'term', desc: 'Term insurance can provide financial protection for dependants if the insured person dies during the policy term.' },
+    { name: 'AUTO-SWEEP FD', emoji: '💧', type: 'liquid', desc: 'Auto-Sweep FD can help keep surplus money earning interest while maintaining access to funds.' },
+    { name: 'EDUCATION SIP', emoji: '🎓', type: 'sip', desc: 'Regular mutual fund SIP investments can help build an education corpus. Returns are market-linked and not guaranteed.' },
+    { name: 'NPS RETIREMENT', emoji: '🌳', type: 'bonus', desc: 'NPS is a retirement-focused investment option. Tax treatment depends on current rules and eligibility.' },
+    { name: "PARENTS' HEALTH", emoji: '👵', type: 'parents', desc: 'Separate senior citizen health planning can address the different healthcare needs of ageing parents.' },
+    { name: 'FAMILY BANKING', emoji: '👨‍👩‍👧', type: 'wild', desc: 'Family Banking can help coordinate the banking needs of different family members.' }
+  ];
+  const OBSTACLES = [
+    { name: 'EMI PRESSURE', emoji: '🏦', loss: 7, counter: 'liquid', desc: 'Loan repayments put pressure on cash flow. Review affordability and keep liquidity.' },
+    { name: 'MEDICAL BILL', emoji: '💊', loss: 12, counter: 'health', desc: 'A medical emergency can drain savings. Suitable health cover may reduce eligible expenses.' },
+    { name: 'JOB LOSS', emoji: '📉', loss: 10, counter: 'term', desc: 'Employer benefits may change when you switch jobs. Consider protection beyond workplace cover.' },
+    { name: 'SCHOOL FEES', emoji: '📚', loss: 8, counter: 'sip', desc: 'Education expenses arrive on schedule. Plan early for important family goals.' },
+    { name: "PARENTS' CARE", emoji: '👴', loss: 10, counter: 'parents', desc: 'Ageing parents may need healthcare support. Plan for their needs separately.' }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // ---------- Input: keyboard + pointer + touch (+ mouse fallback) ----------
+  class Input {
+    constructor() {
+      this.keys = new Set();
+      this.pressed = { left: false, right: false, jump: false };
+      this.onPause = null;
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+        if (e.repeat) return;
+        if (e.code === 'KeyP' || e.code === 'Escape') { if (this.onPause) this.onPause(); return; }
+        this.keys.add(e.code);
+      });
+      window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+      window.addEventListener('blur', () => this.releaseAll());
+      document.querySelectorAll('[data-key]').forEach((el) => this.bindButton(el, el.dataset.key));
+    }
+    bindButton(el, key) {
+      const set = (v) => { this.pressed[key] = v; el.classList.toggle('on', v); };
+      const opts = { passive: false };
+      // Pointer events (modern browsers). Setting the same state twice is harmless,
+      // so touch events below can safely act as a fallback for older browsers.
+      if (window.PointerEvent) {
+        el.addEventListener('pointerdown', (e) => { e.preventDefault(); set(true); try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }, opts);
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => el.addEventListener(t, () => set(false)));
+      } else {
+        el.addEventListener('mousedown', (e) => { e.preventDefault(); set(true); });
+        window.addEventListener('mouseup', () => set(false));
+      }
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); set(true); }, opts);
+      ['touchend', 'touchcancel'].forEach((t) => el.addEventListener(t, (e) => { e.preventDefault(); set(false); }, opts));
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    releaseAll() {
+      this.keys.clear();
+      Object.keys(this.pressed).forEach((k) => { this.pressed[k] = false; });
+      document.querySelectorAll('[data-key]').forEach((el) => el.classList.remove('on'));
+    }
+    get left() { return this.pressed.left || this.keys.has('ArrowLeft') || this.keys.has('KeyA'); }
+    get right() { return this.pressed.right || this.keys.has('ArrowRight') || this.keys.has('KeyD'); }
+    get jump() { return this.pressed.jump || this.keys.has('ArrowUp') || this.keys.has('KeyW') || this.keys.has('Space'); }
+  }
+
+  // ---------- Object pool: reuses entities to avoid garbage collection stutter ----------
+  class Pool {
+    constructor() { this.items = []; }
+    acquire() {
+      let item = this.items.find((i) => !i.active);
+      if (!item) { item = {}; this.items.push(item); }
+      item.active = true;
+      return item;
+    }
+    releaseAll() { this.items.forEach((i) => { i.active = false; }); }
+  }
+
+  // ---------- Game ----------
+  class Game {
+    constructor() {
+      this.canvas = $('cv');
+      this.ctx = this.canvas.getContext('2d');
+      this.stage = $('stage');
+      this.overlay = $('overlay');
+      this.input = new Input();
+      this.input.onPause = () => this.togglePause();
+      this.pool = new Pool();
+      this.state = 'menu'; // menu | playing | paused | over
+      this.scale = 1; this.dpr = 1;
+      this.raf = 0; this.lastTime = 0; this.clock = 0;
+      this.reset();
+      this.setupEvents();
+      this.resize();
+      this.showMenu();
+      this.render();
+    }
+
+    reset() {
+      this.player = { x: 145, y: PLAYER_REST_Y, vy: 0 };
+      this.pool.releaseAll();
+      this.money = START_MONEY; this.score = 0; this.distance = 0; this.level = 0;
+      this.speed = 5; this.spawnTimer = 10;
+      this.charges = { health: 0, term: 0, liquid: 0, sip: 0, parents: 0, wild: 0 };
+      this.boss = false; this.bossShield = BOSS_SHIELD;
+      this.toast = { text: '', time: 0 };
+      this.setTip('Your mission: build a financially secure future through action!');
+      this.updateHud();
+    }
+
+    setupEvents() {
+      const onResize = () => this.resize();
+      window.addEventListener('resize', onResize);
+      window.addEventListener('orientationchange', () => setTimeout(onResize, 150));
+      if (window.ResizeObserver) new ResizeObserver(onResize).observe(this.stage);
+      document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'playing') this.togglePause(); });
+      // Block page scrolling/pinch while playing; allow overlay scrolling otherwise
+      document.addEventListener('touchmove', (e) => {
+        if (this.state === 'playing' || !this.overlay.contains(e.target)) e.preventDefault();
+      }, { passive: false });
+      ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
+      // Block double-tap zoom (iOS Safari)
+      let lastTouchEnd = 0;
+      document.addEventListener('touchend', (e) => {
+        const now = Date.now();
+        if (now - lastTouchEnd < 300) e.preventDefault();
+        lastTouchEnd = now;
+      }, { passive: false });
+      $('pause').addEventListener('click', () => this.togglePause());
+      this.overlay.addEventListener('click', (e) => {
+        const act = e.target.dataset && e.target.dataset.act;
+        if (act === 'start') this.start();
+        else if (act === 'resume') this.togglePause();
+        else if (act === 'menu') { this.cancelLoop(); this.state = 'menu'; this.reset(); this.showMenu(); this.render(); }
+      });
+    }
+
+    // Fit the fixed-size world into the available space and match the device pixel ratio
+    resize() {
+      const rect = this.stage.getBoundingClientRect();
+      const availW = rect.width - 4, availH = rect.height - 4;
+      if (availW < 10 || availH < 10) return;
+      const fit = Math.min(availW / WORLD_W, availH / WORLD_H);
+      this.dpr = Math.min(window.devicePixelRatio || 1, 3);
+      this.canvas.style.width = Math.floor(WORLD_W * fit) + 'px';
+      this.canvas.style.height = Math.floor(WORLD_H * fit) + 'px';
+      this.canvas.width = Math.round(WORLD_W * fit * this.dpr);
+      this.canvas.height = Math.round(WORLD_H * fit * this.dpr);
+      this.scale = (WORLD_W * fit * this.dpr) / WORLD_W;
+      this.render(); // redraw immediately so resizing never leaves a blank canvas
+    }
+
+    // ----- Screens -----
+    showOverlay(html) { this.overlay.innerHTML = '<div class="dialog">' + html + '</div>'; this.overlay.classList.remove('hidden'); this.overlay.scrollTop = 0; }
+    hideOverlay() { this.overlay.classList.add('hidden'); }
+    showMenu() {
+      this.showOverlay('<h2>⚡ FINANCIAL RUSH!</h2><p>You are responsible for a family aged 35–47. Collect salary coins, avoid financial shocks and collect ICICI financial power-ups.</p>' +
+        '<p><b>🎮 How to play</b><br>◀ ▶ (or A / D) to move · ▲ (or W / Space) to jump<br>Each power-up protects against a matching shock: 🏥→💊 · 🛡️→📉 · 💧→🏦 · 🎓→📚 · 👵→👴 · 👨‍👩‍👧 protects against any shock.<br>Survive 3 life stages, then collect coins to break the Sandwich Generation boss shield. P or Esc pauses.</p>' +
+        '<button data-act="start">START THE CHALLENGE 🚀</button>');
+    }
+    showEnd(won) {
+      const title = won ? '🏆 CITY SAVED!' : '💥 FINANCIAL CRISIS!';
+      const body = won
+        ? 'Fantastic! You broke the Sandwich Generation shield and completed the financial survival challenge. You saw how liquidity, protection and long-term planning work together.'
+        : 'Your financial resources ran out. The challenge shows why a family needs to prepare before unexpected events arrive.';
+      this.showOverlay('<h2>' + title + '</h2><p>' + body + '</p><p><b>Score:</b> ' + this.score + '<br><b>Money remaining:</b> ₹' + this.money + 'L</p>' +
+        '<p>Remember: core banking, smart credit, protection and wealth creation all work together in Customer 360°.</p><button data-act="start">PLAY AGAIN 🔄</button><button class="alt" data-act="menu">MAIN MENU</button>' +
+        '<p style="font-size:11px;color:#667">Educational simulation. All game amounts and effects are fictional, not actual product quotations or guaranteed outcomes.</p>');
+    }
+
+    // ----- State control -----
+    start() {
+      this.cancelLoop(); this.reset(); this.input.releaseAll();
+      this.state = 'playing'; this.hideOverlay(); this.startLoop();
+    }
+    togglePause() {
+      if (this.state === 'playing') {
+        this.state = 'paused'; this.cancelLoop(); this.input.releaseAll();
+        this.showOverlay('<h2>⏸ PAUSED</h2><p>Take a breath. Your progress is saved while paused.</p><button data-act="resume">RESUME ▶</button><button class="alt" data-act="menu">QUIT TO MENU</button>');
+      } else if (this.state === 'paused') {
+        this.state = 'playing'; this.hideOverlay(); this.startLoop();
+      }
+    }
+    finish(won) {
+      this.state = 'over'; this.cancelLoop(); this.input.releaseAll();
+      this.render(); this.showEnd(won);
+    }
+    startLoop() { this.lastTime = performance.now(); this.raf = requestAnimationFrame((t) => this.loop(t)); }
+    cancelLoop() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; }
+    loop(now) {
+      if (this.state !== 'playing') return;
+      const dt = Math.min(now - this.lastTime, 100); // cap so a background tab can't cause a huge jump
+      this.lastTime = now;
+      this.update(dt / 16.667);
+      if (this.state === 'playing') { this.render(); this.updateHud(); this.raf = requestAnimationFrame((t) => this.loop(t)); }
+    }
+
+    // ----- Simulation -----
+    update(f) {
+      const p = this.player;
+      this.clock += f;
+      this.distance += this.speed * f;
+      p.x = clamp(p.x + ((this.input.right ? 1 : 0) - (this.input.left ? 1 : 0)) * MOVE_SPEED * f, 35, WORLD_W - 35);
+      if (this.input.jump && p.y >= PLAYER_REST_Y) p.vy = JUMP_VELOCITY;
+      p.vy += GRAVITY * f; p.y += p.vy * f;
+      if (p.y > PLAYER_REST_Y) { p.y = PLAYER_REST_Y; p.vy = 0; }
+
+      this.spawnTimer -= f;
+      if (this.spawnTimer <= 0) { this.spawn(); this.spawnTimer = (26 + Math.random() * 20) * (5 / this.speed) ** 0.5; }
+
+      for (const o of this.pool.items) {
+        if (!o.active) continue;
+        o.x -= this.speed * f;
+        if (o.x < -60) { o.active = false; continue; }
+        if (Math.abs(o.x - p.x) < o.hw + 20 && Math.abs(o.y - (p.y + 10)) < o.hh + 20) { o.active = false; this.collect(o); if (this.state !== 'playing') return; }
+      }
+
+      const stage = STAGES[this.level];
+      if (!this.boss && this.distance >= stage.goal) {
+        if (this.level < STAGES.length - 1) {
+          this.level++; this.speed += 0.8;
+          this.say('🎉 NEW LIFE STAGE UNLOCKED!'); this.setTip(STAGES[this.level].desc);
+        } else {
+          this.boss = true; this.bossShield = BOSS_SHIELD;
+          this.say('FINAL BOSS: SANDWICH GENERATION!'); this.setTip('Collect salary coins to break the boss shield — each coin removes one layer!');
+        }
+      }
+      if (this.money <= 0) this.finish(false);
+      if (this.toast.time > 0) this.toast.time -= f;
+    }
+
+    spawn() {
+      const o = this.pool.acquire();
+      const r = Math.random();
+      o.x = WORLD_W + 30;
+      if (r < (this.boss ? 0.6 : 0.45)) { o.kind = 'coin'; o.y = GROUND - 40 - Math.random() * 160; o.hw = 15; o.hh = 15; o.data = null; }
+      else if (r < (this.boss ? 0.72 : 0.68)) { o.kind = 'power'; o.y = GROUND - 55 - Math.random() * 125; o.hw = 23; o.hh = 23; o.data = POWERUPS[Math.floor(Math.random() * POWERUPS.length)]; }
+      else { o.kind = 'obstacle'; o.y = GROUND - 24; o.hw = 35; o.hh = 25; o.data = OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]; }
+    }
+
+    get shields() { return Object.values(this.charges).reduce((a, b) => a + b, 0); }
+
+    collect(o) {
+      if (o.kind === 'coin') {
+        this.money += 1; this.score += 10; this.say('+₹1L SALARY COIN!');
+        if (this.boss) {
+          this.bossShield--; this.score += 20;
+          if (this.bossShield <= 0) { this.score += 500; this.finish(true); }
+        }
+      } else if (o.kind === 'power') {
+        this.score += 30; this.money += 2;
+        if (o.data.type === 'bonus') { this.money += 3; this.score += 20; } else this.charges[o.data.type]++;
+        this.say(o.data.emoji + ' ' + o.data.name + ' COLLECTED!'); this.setTip(o.data.desc);
+      } else {
+        const d = o.data;
+        const key = this.charges[d.counter] > 0 ? d.counter : (this.charges.wild > 0 ? 'wild' : null);
+        if (key) { this.charges[key]--; this.score += 15; this.say('🛡️ PREPARED! ' + d.name + ' blocked.'); }
+        else { this.money = Math.max(0, this.money - d.loss); this.say('⚠️ ' + d.name + ' - ₹' + d.loss + 'L impact!'); }
+        this.setTip(d.desc);
+      }
+    }
+
+    say(text) { this.toast.text = text; this.toast.time = 100; }
+    setTip(text) { $('tip').textContent = '💡 ' + text; }
+    updateHud() {
+      $('money').textContent = '₹' + this.money + 'L';
+      $('score').textContent = this.score;
+      $('shields').textContent = this.shields;
+      $('level').textContent = (this.level + 1) + ' / 3';
+      $('bar').style.width = Math.min(100, (this.distance / STAGES[STAGES.length - 1].goal) * 100) + '%';
+    }
+
+    // ----- Rendering -----
+    pathRound(x, y, w, h, r) {
+      const c = this.ctx; // arcTo version works everywhere (ctx.roundRect is missing in older Safari)
+      c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+    box(x, y, w, h, r, color) { this.pathRound(x, y, w, h, r); this.ctx.fillStyle = color; this.ctx.fill(); }
+    label(t, x, y, size, color, align) {
+      const c = this.ctx; c.fillStyle = color; c.font = 'bold ' + size + 'px ' + EMOJI_FONT; c.textAlign = align || 'left'; c.fillText(t, x, y);
+    }
+
+    render() {
+      const c = this.ctx, d = this.distance;
+      c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+      const sky = c.createLinearGradient(0, 0, 0, WORLD_H);
+      sky.addColorStop(0, '#7cc9e8'); sky.addColorStop(1, '#e0f4ff');
+      c.fillStyle = sky; c.fillRect(0, 0, WORLD_W, WORLD_H);
+      // clouds (slow parallax)
+      c.fillStyle = 'rgba(255,255,255,.8)';
+      for (let i = 0; i < 5; i++) {
+        const x = (((i * 230 - d * 0.18) % 1150) + 1150) % 1150 - 100;
+        c.beginPath(); c.arc(x, 65 + (i % 2) * 22, 22, 0, 6.2832); c.arc(x + 23, 70 + (i % 2) * 22, 17, 0, 6.2832); c.arc(x - 20, 72 + (i % 2) * 22, 15, 0, 6.2832); c.fill();
+      }
+      // buildings (medium parallax)
+      const colors = ['#f3b6a8', '#a9b9d9', '#f2d28d', '#a3c7b4'];
+      for (let i = 0; i < 8; i++) {
+        const x = (((i * 145 - d * 0.35) % 1160) + 1160) % 1160 - 100, h = 80 + (i * 37) % 90;
+        c.fillStyle = colors[i % 4]; c.fillRect(x, GROUND - h, 85, h);
+        c.fillStyle = '#fff5c7';
+        for (let wy = GROUND - h + 14; wy < GROUND - 15; wy += 22) for (let wx = x + 12; wx < x + 72; wx += 25) c.fillRect(wx, wy, 11, 12);
+      }
+      // grass, road, lane markings
+      c.fillStyle = '#68a95f'; c.fillRect(0, GROUND, WORLD_W, WORLD_H - GROUND);
+      c.fillStyle = '#424c58'; c.fillRect(0, GROUND + 35, WORLD_W, 50);
+      c.fillStyle = '#f7d66a';
+      const lane = (d * 1) % 90;
+      for (let x = -lane; x < WORLD_W; x += 90) c.fillRect(x, GROUND + 58, 48, 5);
+      this.label(STAGES[this.level].age, 14, 28, 17, '#24304d');
+      this.drawPlayer();
+      for (const o of this.pool.items) if (o.active) this.drawObject(o);
+      if (this.boss) {
+        this.box(560, 40, 320, 62, 12, '#7c1531');
+        this.label('⚡ SANDWICH GENERATION BOSS', 720, 63, 15, '#fff', 'center');
+        c.fillStyle = '#3a0c1a'; c.fillRect(580, 74, 280, 12);
+        c.fillStyle = '#ffd166'; c.fillRect(580, 74, 280 * Math.max(0, this.bossShield) / BOSS_SHIELD, 12);
+        this.label('SHIELD ' + Math.max(0, this.bossShield) + ' / ' + BOSS_SHIELD, 720, 98, 11, '#fff', 'center');
+      }
+      if (this.toast.time > 0) {
+        this.box(150, 110, 600, 60, 14, 'rgba(24,33,59,.92)');
+        this.label(this.toast.text, 450, 148, 20, '#fff', 'center');
+      }
+    }
+
+    drawPlayer() {
+      const c = this.ctx, p = this.player;
+      const airborne = p.y < PLAYER_REST_Y - 1;
+      const swing = airborne ? 0.6 : Math.sin(this.clock * 0.55) * 7;
+      c.save(); c.translate(p.x, p.y);
+      c.fillStyle = '#f2c49b'; c.fillRect(-12, 17, 9, 18 + swing * 0.3); c.fillRect(4, 17, 9, 18 - swing * 0.3);
+      c.fillStyle = '#a71930'; c.fillRect(-15, -12, 30, 35);
+      c.fillStyle = '#fff'; c.fillRect(-19, -7 + swing * 0.4, 7, 20); c.fillRect(12, -7 - swing * 0.4, 7, 20);
+      c.fillStyle = '#222'; c.beginPath(); c.arc(0, -27, 17, 0, 6.2832); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-8, -32, 5, 5); c.fillRect(5, -32, 5, 5);
+      c.restore();
+    }
+
+    drawObject(o) {
+      const c = this.ctx;
+      if (o.kind === 'coin') {
+        const w = Math.abs(Math.cos(this.clock * 0.08 + o.x * 0.01)) * 0.7 + 0.3; // spin animation
+        c.fillStyle = '#ffd447'; c.beginPath(); c.ellipse(o.x, o.y, 15 * w, 15, 0, 0, 6.2832); c.fill();
+        this.label('₹', o.x, o.y + 6, 17, '#865400', 'center');
+      } else if (o.kind === 'power') {
+        this.box(o.x - 23, o.y - 23 + Math.sin(this.clock * 0.1) * 3, 46, 46, 12, '#fff');
+        this.label(o.data.emoji, o.x, o.y + 9 + Math.sin(this.clock * 0.1) * 3, 26, '#222', 'center');
+      } else {
+        this.box(o.x - 35, o.y - 25, 70, 50, 9, '#a71930');
+        this.label(o.data.emoji, o.x, o.y + 9, 26, '#fff', 'center');
+        this.label(o.data.name, o.x, o.y - 32, 10, '#a71930', 'center');
+      }
+    }
+  }
+
+  new Game();
+})();
 </script>
 </body>
 </html>
